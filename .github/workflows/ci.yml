@@ -13,7 +13,7 @@ jobs:
   build-and-smoke-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Render static site
         run: python3 build.py
@@ -21,10 +21,10 @@ jobs:
       - name: Verify rendered pages (links, placeholders, external URLs)
         run: python3 .github/check-site.py
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       - name: Build image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: false
@@ -37,7 +37,7 @@ jobs:
         run: |
           docker run -d --name site -p 8080:8080 transcortex.dev:ci
           sleep 3
-          for route in / /loesungen/ /loesungen/ki-assistenten/ /loesungen/prozessautomatisierung/ /loesungen/ki-zugang/ /fuer-unternehmen/ /fuer-unternehmen/mittelstand/ /fuer-unternehmen/grossunternehmen/ /schulungen/ /schulungen/ki-kompetenz-datenschutz/ /schulungen/n8n/ /schulungen/eu-ai-act/ /unternehmen/ /whitepaper/ki-im-mittelstand/ /kontakt/ /impressum/ /datenschutz/ /en/ /en/solutions/ /en/solutions/ai-assistants/ /en/solutions/process-automation/ /en/solutions/ai-access/ /en/for-businesses/ /en/for-businesses/smes/ /en/for-businesses/enterprises/ /en/training/ /en/training/ai-literacy-data-protection/ /en/training/n8n/ /en/training/eu-ai-act/ /en/about/ /en/whitepapers/ai-in-smes/ /en/contact/ /en/imprint/ /en/privacy/ /assets/css/style.css /assets/fonts/inter-latin-var.woff2 /assets/whitepapers/transcortex-whitepaper-de.pdf /assets/whitepapers/transcortex-whitepaper-en.pdf; do
+          for route in / /loesungen/ /loesungen/ki-assistenten/ /loesungen/prozessautomatisierung/ /loesungen/ki-zugang/ /fuer-unternehmen/ /fuer-unternehmen/mittelstand/ /fuer-unternehmen/grossunternehmen/ /schulungen/ /schulungen/ki-kompetenz-datenschutz/ /schulungen/n8n/ /schulungen/eu-ai-act/ /unternehmen/ /kontakt/ /impressum/ /datenschutz/ /en/ /en/solutions/ /en/solutions/ai-assistants/ /en/solutions/process-automation/ /en/solutions/ai-access/ /en/for-businesses/ /en/for-businesses/smes/ /en/for-businesses/enterprises/ /en/training/ /en/training/ai-literacy-data-protection/ /en/training/n8n/ /en/training/eu-ai-act/ /en/about/ /en/contact/ /en/imprint/ /en/privacy/ /robots.txt /sitemap.xml /assets/css/style.css /assets/fonts/inter-latin-var.woff2; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080${route}")
             echo "${route} -> ${code}"
             [ "${code}" = "200" ] || { echo "FAIL: ${route} returned ${code}"; exit 1; }
@@ -49,3 +49,7 @@ jobs:
           echo "container log bytes: ${bytes}"
           [ "${bytes}" -eq 0 ] || { echo "FAIL: container produced log output"; docker logs site; exit 1; }
           curl -sI http://127.0.0.1:8080/ | grep -qi "content-security-policy" || { echo "FAIL: CSP header missing"; exit 1; }
+          curl -sI http://127.0.0.1:8080/ | grep -qi "permissions-policy" || { echo "FAIL: Permissions-Policy header missing"; exit 1; }
+          curl -sI http://127.0.0.1:8080/ | grep -qi "cache-control: no-cache" || { echo "FAIL: HTML Cache-Control no-cache missing"; exit 1; }
+          curl -s http://127.0.0.1:8080/nope | grep -q "Seite nicht gefunden" || { echo "FAIL: German 404 page missing"; exit 1; }
+          curl -s http://127.0.0.1:8080/en/nope | grep -q "Page not found" || { echo "FAIL: English 404 page missing"; exit 1; }

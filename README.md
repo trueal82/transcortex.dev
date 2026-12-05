@@ -31,9 +31,6 @@ docker logs transcortex   # must print nothing
 - `pages/*.de.html`, `pages/*.en.html` — page content (HTML fragments)
 - `templates/base.html` — shared layout (nav, footer, language switcher)
 - `assets/css/style.css` — styling and native HTML disclosure navigation
-- `content/whitepapers/` — editable whitepaper sources and provenance
-- `assets/whitepapers/` — locally served bilingual PDFs and cover previews
-- `scripts/build-whitepapers.py` — optional editorial PDF regeneration; not part of the site build
 - Contact options offer both Calendly (in a new tab) and email to
   `info@transcortex.dev`. No scheduler is embedded.
 - `pages/contact-messages.json` — short email subjects and editable starter messages
@@ -68,7 +65,6 @@ change. A failed build keeps the last good build served; Ctrl+C stops it.
 | `/schulungen/n8n/` | `/en/training/n8n/` |
 | `/schulungen/eu-ai-act/` | `/en/training/eu-ai-act/` |
 | `/unternehmen/` | `/en/about/` |
-| `/whitepaper/ki-im-mittelstand/` | `/en/whitepapers/ai-in-smes/` |
 | `/kontakt/` | `/en/contact/` |
 | `/impressum/` | `/en/imprint/` |
 | `/datenschutz/` | `/en/privacy/` |

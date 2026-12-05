@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Render the bilingual static site from local page fragments and assets."""
 
+import datetime
 import json
 import shutil
 from html import escape
-from urllib.parse import quote, urlencode
 from pathlib import Path
+from urllib.parse import quote, urlencode
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "site"
 
 SITE_NAME = "Transcortex Labs"
+SITE_URL = "https://transcortex.dev"
 
 # slug -> (de_url_dir, en_url_dir, {lang: (title, description)})
 PAGES = {'index': ('',
@@ -118,14 +120,6 @@ PAGES = {'index': ('',
                   'en': ('About us — Transcortex Labs',
                          'Meet Transcortex Labs: business and technical experience, a direct contact, and an '
                          'expert network.')}),
- 'whitepaper': ('whitepaper/ki-im-mittelstand',
-                'whitepapers/ai-in-smes',
-                {'de': ('Whitepaper — Transcortex Labs',
-                        'Whitepaper für den Mittelstand: KI-Potenziale einordnen, einen Business Case '
-                        'entwickeln und Umsetzung mit Schulung verbinden.'),
-                 'en': ('Whitepaper — Transcortex Labs',
-                        'Whitepaper for SMEs: assess AI opportunities, develop a business case, and connect '
-                        'implementation with training.')}),
  'kontakt': ('kontakt',
              'contact',
              {'de': ('Kontakt und Erstgespräch — Transcortex Labs', 'Fragen zu KI-Assistenten, Automatisierung oder Schulungen? Besprechen Sie Ihr Vorhaben mit Transcortex Labs im kostenlosen Erstgespräch.'),
@@ -158,14 +152,13 @@ PAGE_LABELS = {'index': ('Start', 'Home'),
  'n8n-schulungen': ('n8n-Schulungen', 'n8n training'),
  'eu-ai-act': ('EU AI Act – Schulungen', 'EU AI Act training'),
  'unternehmen': ('Über uns', 'About us'),
- 'whitepaper': ('Whitepaper', 'Whitepaper'),
  'kontakt': ('Kontakt', 'Contact'),
  'impressum': ('Impressum', 'Imprint'),
  'datenschutz': ('Datenschutz', 'Privacy')}
 
 FOOTER_LINKS = {
-    "de": [("whitepaper", "Whitepaper"), ("kontakt", "Kontakt"), ("impressum", "Impressum"), ("datenschutz", "Datenschutz")],
-    "en": [("whitepaper", "Whitepaper"), ("kontakt", "Contact"), ("impressum", "Imprint"), ("datenschutz", "Privacy")],
+    "de": [("kontakt", "Kontakt"), ("impressum", "Impressum"), ("datenschutz", "Datenschutz")],
+    "en": [("kontakt", "Contact"), ("impressum", "Imprint"), ("datenschutz", "Privacy")],
 }
 
 FOOTER_NOTE = {
@@ -215,22 +208,87 @@ def render_nav(lang: str, current: str) -> str:
     return '\n'.join(groups)
 
 
+def breadcrumb_items(slug: str, lang: str):
+    """Breadcrumb trail as (name, url) pairs; url is None for the current page."""
+    items = [("Start" if lang == "de" else "Home", page_url("index", lang))]
+    for parent, children in NAV_GROUPS:
+        if slug in children:
+            items.append((PAGE_LABELS[parent][lang == "en"], page_url(parent, lang)))
+    items.append((PAGE_LABELS[slug][lang == "en"], None))
+    return items
+
+
 def render_breadcrumbs(slug: str, lang: str) -> str:
     if slug == 'index':
         return ''
-    home = 'Start' if lang == 'de' else 'Home'
     name = 'Seitenpfad' if lang == 'de' else 'Breadcrumb'
-    parts = [f'<li><a href="{page_url("index", lang)}">{home}</a></li>']
-    for parent, children in NAV_GROUPS:
-        if slug in children:
-            parts.append(f'<li><a href="{page_url(parent, lang)}">{escape(PAGE_LABELS[parent][lang == "en"])}</a></li>')
-    parts.append(f'<li aria-current="page">{escape(PAGE_LABELS[slug][lang == "en"])}</li>')
+    parts = [
+        f'<li aria-current="page">{escape(label)}</li>' if url is None
+        else f'<li><a href="{url}">{escape(label)}</a></li>'
+        for label, url in breadcrumb_items(slug, lang)
+    ]
     return f'<nav class="breadcrumbs" aria-label="{name}"><ol>{"".join(parts)}</ol></nav>'
+
+
+TRAINING_COURSES = ('ki-kompetenz', 'n8n-schulungen', 'eu-ai-act')
+
+
+def render_jsonld(slug: str, lang: str, description: str) -> str:
+    """JSON-LD structured data: service, breadcrumb trail, and Course for training pages."""
+    service = {
+        "@type": "ProfessionalService",
+        "name": SITE_NAME,
+        "url": SITE_URL + "/",
+        "logo": SITE_URL + "/assets/favicon.svg",
+    }
+    nodes = [service]
+    if slug != "index":
+        nodes.append({
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": position, "name": label,
+                 **({"item": SITE_URL + url} if url is not None else {})}
+                for position, (label, url) in enumerate(breadcrumb_items(slug, lang), start=1)
+            ],
+        })
+    if slug in TRAINING_COURSES:
+        nodes.append({
+            "@type": "Course",
+            "name": breadcrumb_items(slug, lang)[-1][0],
+            "description": description,
+            "provider": {"@type": "ProfessionalService", "name": SITE_NAME, "url": SITE_URL + "/"},
+        })
+    return ('<script type="application/ld+json">\n'
+            + json.dumps(nodes, ensure_ascii=False, indent=2)
+            + '\n</script>')
 
 
 def render_footer_nav(lang: str) -> str:
     return ' <span aria-hidden="true">·</span> '.join(
         f'<a href="{page_url(slug, lang)}">{label}</a>' for slug, label in FOOTER_LINKS[lang]
+    )
+
+
+def render_sitemap() -> str:
+    """Sitemap of all language pages, with lastmod from the source fragments."""
+    entries = []
+    for slug in PAGES:
+        for lang in ("de", "en"):
+            fragment = ROOT / "pages" / f"{slug}.{lang}.html"
+            lastmod = datetime.datetime.fromtimestamp(
+                fragment.stat().st_mtime, datetime.timezone.utc
+            ).date().isoformat()
+            entries.append(
+                f'  <url>\n'
+                f'    <loc>{SITE_URL}{page_url(slug, lang)}</loc>\n'
+                f'    <lastmod>{lastmod}</lastmod>\n'
+                f'  </url>'
+            )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(entries)
+        + "\n</urlset>\n"
     )
 
 
@@ -279,7 +337,12 @@ def main() -> None:
                 description=description,
                 nav=render_nav(lang, slug),
                 alternates=render_alternates(slug),
+                canonical=f"{SITE_URL}{page_url(slug, lang)}",
+                site_name=SITE_NAME,
+                og_locale="de_DE" if lang == "de" else "en_GB",
+                og_locale_alt="en_GB" if lang == "de" else "de_DE",
                 lang_switch=render_lang_switch(slug, lang),
+                jsonld=render_jsonld(slug, lang, description),
                 footer_note=FOOTER_NOTE[lang],
                 footer_nav=render_footer_nav(lang),
                 contact=contact,
@@ -288,6 +351,22 @@ def main() -> None:
             out_dir = OUT / ("" if lang == "de" else "en") / PAGES[slug][0 if lang == "de" else 1]
             out_dir.mkdir(parents=True, exist_ok=True)
             (out_dir / "index.html").write_text(html, encoding="utf-8")
+
+    (OUT / "sitemap.xml").write_text(render_sitemap(), encoding="utf-8")
+    (OUT / "robots.txt").write_text(
+        "User-agent: *\n"
+        "Allow: /\n"
+        "\n"
+        f"Sitemap: {SITE_URL}/sitemap.xml\n",
+        encoding="utf-8",
+    )
+
+    # Static error pages (language-aware 404, generic 5xx).
+    error_pages = ROOT / "templates" / "errorpages"
+    (OUT / "en").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(error_pages / "404.de.html", OUT / "404.html")
+    shutil.copyfile(error_pages / "404.en.html", OUT / "en" / "404.html")
+    shutil.copyfile(error_pages / "50x.html", OUT / "50x.html")
 
     # Static assets, copied verbatim.
     shutil.copytree(ROOT / "assets", OUT / "assets")
