@@ -45,8 +45,10 @@ docker logs transcortex   # must print nothing
 ./dev.sh 9000   # optional: pick a port
 ```
 
-Watches `pages/`, `templates/`, and `assets/` every 10s and re-renders on
-change. A failed build keeps the last good build served; Ctrl+C stops it.
+Watches `pages/`, `templates/`, and `assets/` once per second and re-renders
+on change. On first launch, `dev.sh` creates `.venv` with the installed
+`python3`; later launches reuse it. A failed build keeps the last good build
+served; Ctrl+C stops it.
 
 ## Site structure
 
