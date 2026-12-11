@@ -121,6 +121,14 @@ PAGES = {'index': ('',
                   'en': ('About us — Transcortex Labs',
                          'Meet Transcortex Labs: business and technical experience, a direct contact, and an '
                          'expert network.')}),
+ 'werte': ('unternehmen/werte',
+           'about/values',
+           {'de': ('Unsere Werte — Transcortex Labs',
+                   'Was Transcortex Labs wichtig ist: unabhängige Systeme, selbstbestimmte Teams, '
+                   'menschliche Verantwortung, sinnvolle Automatisierung und offene Technologien.'),
+            'en': ('Our values — Transcortex Labs',
+                   'What matters at Transcortex Labs: independent systems, empowered teams, human '
+                   'responsibility, useful automation, and open technology.')}),
  'kontakt': ('kontakt',
              'contact',
              {'de': ('Kontakt und Erstgespräch — Transcortex Labs', 'Fragen zu KI-Assistenten, Automatisierung oder Schulungen? Besprechen Sie Ihr Vorhaben mit Transcortex Labs im kostenlosen Erstgespräch.'),
@@ -138,7 +146,8 @@ PAGES = {'index': ('',
 
 NAV_GROUPS = [("loesungen", ["assistenten", "automatisierung", "ki-zugang"]),
               ("fuer-unternehmen", ["mittelstand", "grossunternehmen"]),
-              ("schulungen", ["ki-kompetenz", "n8n-schulungen", "eu-ai-act"])]
+              ("schulungen", ["ki-kompetenz", "n8n-schulungen", "eu-ai-act"]),
+              ("unternehmen", ["werte"])]
 
 PAGE_LABELS = {'index': ('Start', 'Home'),
  'loesungen': ('Lösungen', 'Solutions'),
@@ -153,6 +162,7 @@ PAGE_LABELS = {'index': ('Start', 'Home'),
  'n8n-schulungen': ('n8n-Schulungen', 'n8n training'),
  'eu-ai-act': ('EU AI Act – Schulungen', 'EU AI Act training'),
  'unternehmen': ('Über uns', 'About us'),
+ 'werte': ('Unsere Werte', 'Our values'),
  'kontakt': ('Kontakt', 'Contact'),
  'impressum': ('Impressum', 'Imprint'),
  'datenschutz': ('Datenschutz', 'Privacy')}
@@ -203,7 +213,6 @@ def render_nav(lang: str, current: str) -> str:
         groups.append(f'<details class="nav-group{active}" name="site-navigation">'
                       f'<summary>{escape(PAGE_LABELS[parent][lang == "en"])}</summary>'
                       f'<div class="nav-panel">{entries}</div></details>')
-    groups.append(nav_link('unternehmen'))
     label = 'Gespräch vereinbaren' if lang == 'de' else 'Let’s talk'
     groups.append(f'<a class="nav-contact" href="{page_url("kontakt", lang)}">{label}</a>')
     return '\n'.join(groups)

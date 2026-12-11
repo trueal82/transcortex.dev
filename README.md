@@ -67,6 +67,7 @@ served; Ctrl+C stops it.
 | `/schulungen/n8n/` | `/en/training/n8n/` |
 | `/schulungen/eu-ai-act/` | `/en/training/eu-ai-act/` |
 | `/unternehmen/` | `/en/about/` |
+| `/unternehmen/werte/` | `/en/about/values/` |
 | `/kontakt/` | `/en/contact/` |
 | `/impressum/` | `/en/imprint/` |
 | `/datenschutz/` | `/en/privacy/` |
