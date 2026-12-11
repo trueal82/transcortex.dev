@@ -6,6 +6,7 @@ import json
 import shutil
 from html import escape
 from pathlib import Path
+from typing import Optional
 from urllib.parse import quote, urlencode
 
 ROOT = Path(__file__).parent
@@ -188,7 +189,7 @@ def clean_partial(text: str) -> str:
 
 
 def render_nav(lang: str, current: str) -> str:
-    def nav_link(slug: str, label: str | None = None) -> str:
+    def nav_link(slug: str, label: Optional[str] = None) -> str:
         aria = ' aria-current="page"' if slug == current else ""
         return f'<a href="{page_url(slug, lang)}"{aria}>{escape(label or PAGE_LABELS[slug][lang == "en"])}</a>'
 

@@ -1,4 +1,5 @@
 site/
+.venv/
 .remember/
 .DS_Store
 __pycache__/

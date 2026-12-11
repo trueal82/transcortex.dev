@@ -5,13 +5,20 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 PORT="${1:-1234}"
-INTERVAL=10
+INTERVAL=1
 WATCH_DIRS="pages templates assets"
 
+if [ ! -d .venv ]; then
+  echo "Creating virtual environment in .venv"
+  python3 -m venv .venv
+fi
+source .venv/bin/activate
+
 fingerprint() {
-  { find $WATCH_DIRS -type f -print0 | sort -z | xargs -0 shasum -a 256
+  {
+    find $WATCH_DIRS -type f -exec shasum -a 256 {} +
     shasum -a 256 build.py
-  } | shasum -a 256
+  } | sort | shasum -a 256
 }
 
 python3 build.py
