@@ -1,5 +1,5 @@
 # Build the static site with pinned Python dependencies.
-FROM python:3.12-slim AS site-builder
+FROM python:3.13-slim AS site-builder
 
 WORKDIR /build
 COPY requirements.txt .
