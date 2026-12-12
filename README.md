@@ -2,8 +2,9 @@
 
 Static website for transcortex.dev — bilingual (German/English), privacy-first.
 
-- Fully static HTML, rendered at build time by a small Python-stdlib script
-  (`build.py`). No client-side JavaScript.
+- Fully static HTML, rendered at build time by a small Python script
+  (`build.py`); the generated HTML remains readable, while CSS is minified
+  using the pinned dependency in `requirements.txt`. No client-side JavaScript.
 - All assets (CSS, fonts) are served from the container — the site makes zero
   external requests (enforced by a `default-src 'self'` Content-Security-Policy).
 - Served by nginx running **without any logging** — no access log, no error log.
@@ -36,7 +37,11 @@ docker logs transcortex   # must print nothing
 - `pages/contact-messages.json` — short email subjects and editable starter messages
   per page and language, also used by footer links. The builder encodes these
   into static mailto links; no JavaScript or form backend is needed.
-- `.github/check-site.py` checks links, placeholders, and allowed email addresses.
+- Every `build.py` run invokes `.github/check-site.py`, which checks all page and
+  template HTML sources as fragments or documents as appropriate, then parses
+  every generated HTML document using the WHATWG HTML parser. It also checks
+  links, placeholders, semantic list/article markup, and allowed email
+  addresses.
 
 ## Local development
 
@@ -47,8 +52,9 @@ docker logs transcortex   # must print nothing
 
 Watches `pages/`, `templates/`, and `assets/` once per second and re-renders
 on change. On first launch, `dev.sh` creates `.venv` with the installed
-`python3`; later launches reuse it. A failed build keeps the last good build
-served; Ctrl+C stops it.
+`python3` and installs `requirements.txt`; later launches reuse it. Changes to
+`requirements.txt` also trigger dependency installation and a rebuild. A failed
+build keeps the last good build served; Ctrl+C stops it.
 
 ## Site structure
 
@@ -67,6 +73,7 @@ served; Ctrl+C stops it.
 | `/schulungen/n8n/` | `/en/training/n8n/` |
 | `/schulungen/eu-ai-act/` | `/en/training/eu-ai-act/` |
 | `/unternehmen/` | `/en/about/` |
+| `/unternehmen/werte/` | `/en/about/values/` |
 | `/kontakt/` | `/en/contact/` |
 | `/impressum/` | `/en/imprint/` |
 | `/datenschutz/` | `/en/privacy/` |

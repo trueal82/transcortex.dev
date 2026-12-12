@@ -119,6 +119,16 @@
       "body": "Hello Transcortex Labs,\n\nwe would like to get to know Transcortex Labs and discuss how you could support us.\n\nWhat we have in mind: [brief description]\nCompany: [company]\n\nBest regards,\n[name]"
     }
   },
+  "werte": {
+    "de": {
+      "subject": "Werte von Transcortex Labs",
+      "body": "Hallo Transcortex Labs,\n\nwir möchten mehr darüber erfahren, welche Werte Ihre Arbeit prägen.\n\nUnsere Frage: [kurz beschreiben]\n\nViele Grüße\n[Name]"
+    },
+    "en": {
+      "subject": "Transcortex Labs values",
+      "body": "Hello Transcortex Labs,\n\nwe would like to learn more about the values that guide your work.\n\nOur question: [brief description]\n\nBest regards,\n[name]"
+    }
+  },
   "kontakt": {
     "de": {
       "subject": "Kontaktanfrage an Transcortex Labs",

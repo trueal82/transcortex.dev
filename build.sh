@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Build the transcortex.dev site image: render static HTML, then docker build.
+# Render the site locally and build the transcortex.dev image.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-python3 build.py
+if [ ! -d .venv ]; then
+  python3 -m venv .venv
+fi
+.venv/bin/python -m pip install --requirement requirements.txt
+.venv/bin/python build.py
 docker build -t transcortex.dev:latest .
 
 echo

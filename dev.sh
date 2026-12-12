@@ -13,11 +13,12 @@ if [ ! -d .venv ]; then
   python3 -m venv .venv
 fi
 source .venv/bin/activate
+python3 -m pip install --requirement requirements.txt
 
 fingerprint() {
   {
     find $WATCH_DIRS -type f -exec shasum -a 256 {} +
-    shasum -a 256 build.py
+    shasum -a 256 build.py requirements.txt
   } | sort | shasum -a 256
 }
 
@@ -37,7 +38,11 @@ while true; do
   current=$(fingerprint)
   if [ "$current" != "$last" ]; then
     echo "== change detected $(date +%H:%M:%S), rebuilding =="
-    python3 build.py || echo "build FAILED — serving last good build"
+    if python3 -m pip install --requirement requirements.txt; then
+      python3 build.py || echo "build FAILED — serving last good build"
+    else
+      echo "dependency install FAILED — serving last good build"
+    fi
     last=$current
   fi
 done
