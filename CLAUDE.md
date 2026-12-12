@@ -4,19 +4,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-Bilingual (German primary, English under `/en/`) marketing site for Transcortex Labs, built as fully static HTML by a Python-stdlib script (`build.py`, no dependencies). No client-side JavaScript. Hard privacy requirements that code must preserve: zero external requests (CSP `default-src 'self'`, enforced in `nginx/default.conf`), zero server logs (nginx with `access_log off` and `error_log /dev/null`, and a Docker `ENTRYPOINT` that bypasses the stock entrypoint so nothing prints to stdout — CI asserts `docker logs` is exactly 0 bytes).
+Bilingual (German primary, English under `/en/`) marketing site for Transcortex Labs, built as fully static HTML by `build.py`. The generated HTML stays readable; CSS minification uses a dependency pinned in `requirements.txt` and installed only in the build environment. No client-side JavaScript. Hard privacy requirements that code must preserve: zero external requests (CSP `default-src 'self'`, enforced in `nginx/default.conf`), zero server logs (nginx with `access_log off` and `error_log /dev/null`, and a Docker `ENTRYPOINT` that bypasses the stock entrypoint so nothing prints to stdout — CI asserts `docker logs` is exactly 0 bytes).
 
 ## Commands
 
 ```sh
-python3 build.py              # render site/ from sources
-python3 .github/check-site.py # validate rendered site/ (run AFTER build.py)
+python3 -m pip install -r requirements.txt
+python3 build.py              # render and validate site/ from sources
+python3 .github/check-site.py # rerun checks against the current site/
 ./dev.sh [port]               # dev loop: watch, rebuild every 10s, serve at 127.0.0.1:1234
-./build.sh                    # render + docker build (transcortex.dev:latest)
+./build.sh                    # install deps, render site, build image (transcortex.dev:latest)
 docker run -d -p 8080:8080 transcortex.dev:latest
 ```
 
-There is no test framework; `python3 .github/check-site.py` (on rendered output in `site/`) is the only verification besides the CI container smoke test. CI (`.github/workflows/ci.yml`) runs render → check → docker build → route smoke test on every push/PR; `.github/workflows/docker.yml` publishes to GHCR on push to `main`.
+There is no test framework; every `build.py` run invokes `python3 .github/check-site.py` on the freshly rendered output in `site/`. CI (`.github/workflows/ci.yml`) runs render-and-check → docker build → route smoke test on every push/PR; `.github/workflows/docker.yml` publishes to GHCR on push to `main`.
 
 ## Architecture
 
@@ -30,5 +31,5 @@ There is no test framework; `python3 .github/check-site.py` (on rendered output 
 ## Conventions
 
 - Every page exists in both languages at mirrored routes (DE under `/`, EN under `/en/`); keep them in sync when editing copy. German is the default/primary language and the `x-default` hreflang.
-- `check-site.py` validates: page-set match against `PAGES`, exactly one `h1`, no duplicate IDs, link/asset targets, leftover `{placeholder}`s, allowed emails/external URLs, and language pairs. Run it before considering any content change done.
+- `check-site.py` checks all page and template HTML sources as fragments or documents as appropriate, parses every generated HTML document using the WHATWG HTML parser, and validates: page-set match against `PAGES`, exactly one `h1`, no duplicate IDs, link/asset targets, leftover `{placeholder}`s, semantic list/article markup, allowed emails/external URLs, and language pairs. Every build runs it automatically.
 - Branching: `develop` is the working branch (main branch for PRs); `main` is release-only and triggers the GHCR publish.

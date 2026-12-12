@@ -3,17 +3,37 @@
 
 import datetime
 import json
+import logging
 import shutil
+import subprocess
+import sys
+import time
 from html import escape
 from pathlib import Path
 from typing import Optional
 from urllib.parse import quote, urlencode
+
+import rcssmin
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "site"
 
 SITE_NAME = "Transcortex Labs"
 SITE_URL = "https://transcortex.dev"
+
+
+def configure_logging(name: str) -> logging.Logger:
+    """Configure consistent UTC logs for build and validation processes."""
+    handler = logging.StreamHandler()
+    formatter = logging.Formatter(
+        "%(asctime)s.%(msecs)03dZ %(levelname)-8s %(name)s | %(message)s",
+        datefmt="%Y-%m-%dT%H:%M:%S",
+    )
+    formatter.converter = time.gmtime
+    handler.setFormatter(formatter)
+    logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
+    return logging.getLogger(name)
+
 
 # slug -> (de_url_dir, en_url_dir, {lang: (title, description)})
 PAGES = {'index': ('',
@@ -317,13 +337,18 @@ def render_lang_switch(slug: str, lang: str) -> str:
 
 
 def main() -> None:
+    logger = configure_logging("transcortex.build")
+    build_started = time.perf_counter()
+    logger.info("Starting site build")
     if OUT.exists():
         shutil.rmtree(OUT)
     base = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
     contact_messages = json.loads((ROOT / "pages" / "contact-messages.json").read_text(encoding="utf-8"))
 
+    logger.info("Rendering %d pages", len(PAGES) * 2)
     for slug, (_, _, titles) in PAGES.items():
         for lang in ("de", "en"):
+            page_started = time.perf_counter()
             fragment = (ROOT / "pages" / f"{slug}.{lang}.html").read_text(encoding="utf-8")
             message = contact_messages[slug][lang]
             email_url = escape("mailto:info@transcortex.dev?" + urlencode({
@@ -360,8 +385,12 @@ def main() -> None:
             )
             out_dir = OUT / ("" if lang == "de" else "en") / PAGES[slug][0 if lang == "de" else 1]
             out_dir.mkdir(parents=True, exist_ok=True)
-            (out_dir / "index.html").write_text(html, encoding="utf-8")
+            output_path = out_dir / "index.html"
+            output_path.write_text(html, encoding="utf-8")
+            elapsed_ms = (time.perf_counter() - page_started) * 1000
+            logger.info("Rendered %s in %.1f ms", output_path.relative_to(ROOT), elapsed_ms)
 
+    logger.info("Generating sitemap and robots.txt")
     (OUT / "sitemap.xml").write_text(render_sitemap(), encoding="utf-8")
     (OUT / "robots.txt").write_text(
         "User-agent: *\n"
@@ -372,6 +401,7 @@ def main() -> None:
     )
 
     # Static error pages (language-aware 404, generic 5xx).
+    logger.info("Writing static error pages")
     error_pages = ROOT / "templates" / "errorpages"
     (OUT / "en").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(error_pages / "404.de.html", OUT / "404.html")
@@ -379,10 +409,23 @@ def main() -> None:
     shutil.copyfile(error_pages / "50x.html", OUT / "50x.html")
 
     # Static assets, copied verbatim.
+    logger.info("Copying local assets and minifying CSS")
     shutil.copytree(ROOT / "assets", OUT / "assets")
+    stylesheet = OUT / "assets" / "css" / "style.css"
+    stylesheet.write_text(
+        rcssmin.cssmin(stylesheet.read_text(encoding="utf-8")),
+        encoding="utf-8",
+    )
 
     pages = sum(1 for _ in OUT.rglob("index.html"))
-    print(f"rendered {pages} pages into {OUT}/")
+    logger.info("Running local HTML and site validation")
+    subprocess.run(
+        [sys.executable, str(ROOT / ".github" / "check-site.py")],
+        cwd=ROOT,
+        check=True,
+    )
+    elapsed = time.perf_counter() - build_started
+    logger.info("Build completed: pages=%d output=%s duration_s=%.2f", pages, OUT, elapsed)
 
 
 if __name__ == "__main__":
